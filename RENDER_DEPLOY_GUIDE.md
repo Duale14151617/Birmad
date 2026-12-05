@@ -28,15 +28,15 @@ sleeps and the free database expires. Do not rename the resources after the firs
    The first sign-in forces a new password and authenticator setup.
 
 ## What the start-up does
-- Builds the front end with `npm run build` and serves it with the API from one origin.
+- Builds the front end with `vite build` (the type-check is left to CI and `npm run typecheck`, so a type error cannot stop a deploy) and serves it with the API from one origin.
 - Runs `migrate` and `createcachetable`, then in the background `seed_reference_data` (permissions, roles, the Birmad branch, 16 ranks, schools,
   qualifications) and `apply_birmad_structure --apply --companies ${BIRMAD_COMPANIES:-2}`, then a duplicate-identity check. These are safe to repeat; raising the number of companies only adds.
 - Keeps Django debug off, uses a generated secret key, turns exports and integrations off, and relies on Render for HTTPS.
 - Creates synthetic sample data only if `BIRMAD_SAMPLE_MODE=1` is set.
 
 ## SMS (strength counts and the dispatch link)
-Set `SMS_ENABLED=1` and `SMS_INBOUND_TOKEN` (24 or more characters) and have the SMS provider send incoming messages to the service with the header
-`X-SMS-Token`. Register post phones and the 911 dispatch numbers in the app; unregistered numbers are refused. SMS is not encrypted and numbers can be faked.
+Set `SMS_ENABLED=1` and `SMS_GATEWAY_TOKEN` (24 or more characters) and have the SMS provider POST incoming messages to `/api/v1/sms/inbound/` with the header
+`X-SMS-Token: <the token>`. Register post phones and the 911 dispatch numbers in the app; unregistered numbers are refused. SMS is not encrypted and numbers can be faked.
 
 ## Important notes
 - `SECURE_SSL_REDIRECT=0` because Render ends HTTPS at its proxy; the app trusts forwarded HTTPS only with `TRUST_PROXY_HEADERS=1`. Review this before production use.

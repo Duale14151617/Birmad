@@ -62,7 +62,7 @@ and a duplicate-identity check, and starts gunicorn. See `RENDER_DEPLOY_GUIDE.md
 | `BIRMAD_SAMPLE_MODE=1` | Creates synthetic accounts for training (password from `BIRMAD_SAMPLE_PASSWORD`). Its sample units and people are still shaped like the army, so leave it at 0 for production. |
 | `BIRMAD_BREAK_GLASS` | Super-administrator override of "must be a different person" rules (on by default; every use is audited). See `SECURITY.md`. |
 | `BIRMAD_ALERT_EMAILS` | Comma-separated addresses for security alerts. |
-| `SMS_ENABLED`, `SMS_INBOUND_TOKEN` | Needed for SMS (strength counts, the dispatch link). The token must be at least 24 characters. |
+| `SMS_ENABLED`, `SMS_GATEWAY_TOKEN` | Needed for SMS (strength counts, the dispatch link). The token must be at least 24 characters. |
 | `PERSONNEL_EXPORT_ENABLED`, `REPORT_EXPORT_ENABLED`, `INTEGRATIONS_ENABLED` | Stay 0 until the force approves them. |
 
 The older `ARMYHQ_*` names still work, so an existing deployment needs no change; the `BIRMAD_*` name wins when both are set.

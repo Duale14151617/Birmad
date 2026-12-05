@@ -66,6 +66,11 @@ services:
         value: "2"
       - key: BIRMAD_ALERT_EMAILS
         sync: false
+      # SMS (strength counts and the 911 dispatch link). Off until a gateway is set up: set the switch to "1" and a token of 24+ characters.
+      - key: SMS_ENABLED
+        value: "0"
+      - key: SMS_GATEWAY_TOKEN
+        sync: false
       - key: PERSONNEL_EXPORT_ENABLED
         value: "0"
       - key: REPORT_EXPORT_ENABLED

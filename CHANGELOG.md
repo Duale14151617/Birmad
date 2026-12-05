@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **CI and migrations** (found by the first CI run): the workflow now uses the `birmad` database names and falls back to `npm install` while `frontend/package-lock.json` is behind `package.json`; two migrations (`organization/0016`, `vehicles/0019`, choices only) bring the history in line with models that had changed without one. Run `npm install` in `frontend/` once and commit the lock file.
 - **Birmad**: public-complaint log (counts, category and outcome only; no name or free text; new `complaints.view` and `complaints.manage` permissions; migration `callouts/0003_public_complaints`), the root documents rewritten for Birmad, and a fix so the start-up commands read the `BIRMAD_*` variables (sample password, test personnel, admin password) as well as the old `ARMYHQ_*` names.
 > Entries below this point from before the Birmad stages describe the ArmyHQ code base.
 - **Birmad**: dispatch link (call-outs logged from SMS sent by registered 911 dispatch numbers; migration `callouts/0002_dispatch_and_force`) and use-of-force / weapon-discharge reports (new `force.view`, `force.report`, `force.review` permissions; independent review; morning-page line). See `docs/BIRMAD_STAGES.md`.

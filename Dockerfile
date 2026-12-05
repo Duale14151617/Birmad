@@ -7,7 +7,8 @@ COPY frontend/package*.json ./
 # fall back to `npm install`, which resolves it. Run `npm install` in frontend/ once and commit the lock file to make builds exact again.
 RUN npm ci || npm install --no-audit --no-fund
 COPY frontend/ ./
-RUN npm run build
+# vite build only: `npm run build` also runs `tsc --noEmit`, and a type error would then stop the whole deploy. Run `npm run typecheck` in CI.
+RUN npx vite build
 
 FROM python:3.12-slim AS app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1

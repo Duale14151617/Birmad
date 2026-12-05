@@ -10,12 +10,12 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: armyhq
-          POSTGRES_USER: armyhq_app
+          POSTGRES_DB: birmad
+          POSTGRES_USER: birmad_app
           POSTGRES_PASSWORD: ci-only-password
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U armyhq_app" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U birmad_app" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DJANGO_DEBUG: "1"
       POSTGRES_HOST: localhost
@@ -42,7 +42,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npm ci
+      # The lock file is behind package.json (maplibre-gl and pmtiles). Fall back to npm install until someone runs it once and commits package-lock.json.
+      - run: npm ci || npm install --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
