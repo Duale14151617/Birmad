@@ -1,0 +1,380 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { api } from "../api/client";
+import { useFetch } from "../api/useFetch";
+import { useAuth } from "../auth/AuthContext";
+import { Avatar } from "./Avatar";
+import { useI18n, type Key } from "../i18n";
+import { Breadcrumbs, CrumbProvider } from "./Breadcrumbs";
+import { MfaPrompt } from "./MfaPrompt";
+import { PasswordPrompt } from "./PasswordPrompt";
+import { GlobalSearch } from "./GlobalSearch";
+import { StepUpDialog } from "./StepUpDialog";
+import { Icon, type IconName } from "./Icon";
+import { useMedia } from "./useMedia";
+import { InstallButton } from "../pwa/install";
+import { OutboxBar, useSignOut } from "../offline/OutboxBar";
+import { ThemeToggle } from "../theme/ThemeToggle";
+import { exportStamp, setExportStamp } from "../lib/exportStamp";
+import { brand } from "../lib/brand";
+
+const SIDEBAR_KEY = "birmad.sidebar";
+const GROUPS_KEY = "birmad.navgroups"; // names of the sidebar sections the user has folded away
+
+type NavItem = { to: string; label: Key; icon: IconName; show: boolean; match?: string[]; go?: string };
+/** One tab of a hub. `match` lists every path that keeps the tab highlighted; `go` is where the tab opens when that differs from `to`. */
+type HubTab = { to: string; label: Key; show: boolean; match?: string[]; go?: string };
+type Hub = { id: string; navTo: string; label: Key; icon: IconName; tabs: HubTab[] };
+
+/** A second row of tabs inside one logistics category. Each tab keeps its own route and its own permission check. */
+const SUB_HUBS: { id: string; label: Key; tabs: string[] }[] = [
+  { id: "ammunition", label: "nav.hub.ammunition", tabs: ["/ammunition", "/accountability", "/ammo-control"] },
+  { id: "weapons", label: "nav.hub.weapons", tabs: ["/weapons", "/inventories", "/holdings"] },
+  { id: "vehicles", label: "nav.vehicles", tabs: ["/vehicles", "/vehicle-log", "/service-due", "/driver-auth", "/incidents", "/callouts", "/force-reports", "/complaints", "/fuel-check", "/convoys", "/wadis", "/equipment"] },
+];
+
+/** Pages that hold pay, weapons, medical, identity or account data get the stricter marking. */
+const RESTRICTED_PATHS = ["/payroll", "/payroll-integrity", "/survivors", "/fitness", "/weapons", "/inventories", "/holdings", "/ammunition", "/accountability", "/ammo-control", "/credentials", "/users", "/audit"];
+
+/** Which section each sidebar entry sits in; sections with no visible entry are not drawn. `title` is absent for the top block. */
+const NAV_SECTIONS: { key: string; title?: Key; to: string[] }[] = [
+  { key: "top", to: ["/", "/morning", "/readiness", "/notifications"] },
+  { key: "units", title: "nav.group.units", to: ["/units"] },
+  { key: "people", title: "nav.group.people", to: ["/my-record", "/personnel", "/attendance", "/training", "/intakes", "/qualifications", "/ranks"] },
+  { key: "pay", title: "nav.group.pay", to: ["/payroll", "/payroll-integrity", "/survivors"] },
+  { key: "reporting", title: "nav.group.reporting", to: ["/reports", "/tasks"] },
+  { key: "logistics", title: "nav.group.logistics", to: ["/logistics"] },
+  { key: "admin", title: "nav.group.admin", to: ["/users", "/sms", "/integrations", "/system-health", "/audit"] },
+];
+
+export function Layout() {
+  const { me, can } = useAuth();
+  const signOut = useSignOut();
+  const { t, lang, setLang, name } = useI18n();
+
+  const location = useLocation();
+  const unread = useFetch<{ count: number }>("/notifications/unread-count/", { at: location.pathname });
+  const count = unread.data?.count ?? 0;
+  // every CSV and PDF taken out of the system carries who took it and when (see lib/exportStamp.ts)
+  const roleName = me?.assignments[0] ? name(me.assignments[0].role) : "";
+  useEffect(() => {
+    setExportStamp(me ? () => exportStamp(me, roleName) : null);
+    return () => setExportStamp(null);
+  }, [me, roleName]);
+  const logisticsAny = ["logistics.view", "logistics.restricted", "logistics.configure", "logistics.approve", "logistics.restricted_approve", "logistics.report"].some(can);
+  const peopleView = can("personnel.view") || can("personnel.view_team");
+
+  // Pages that live as tabs inside one sidebar entry. Same pages, same routes, same permission checks as when they were separate menu items.
+  const hubs: Hub[] = [
+    { id: "units", navTo: "/units", label: "nav.units", icon: "building", tabs: [
+      { to: "/units", label: "nav.units", show: can("org.view") },
+      { to: "/organization", label: "nav.tab.hierarchy", show: can("org.view") },
+      { to: "/structure", label: "nav.structure", show: can("org.view") },
+      { to: "/structure-changes", label: "nav.structureChanges", show: can("org.structure_propose") || can("org.structure_approve") },
+    ] },
+    { id: "personnel", navTo: "/personnel", label: "nav.personnel", icon: "users", tabs: [
+      { to: "/personnel", label: "nav.personnel", show: peopleView },
+      { to: "/search", label: "nav.tab.crossSearch", show: can("search.cross_service") },
+      { to: "/change-requests", label: "nav.changeRequests", show: can("changes.propose") || can("changes.approve") },
+      { to: "/promotion", label: "nav.promotion", show: can("promotion.view") },
+      { to: "/fitness", label: "nav.fitness", show: can("fitness.view") },
+      { to: "/credentials", label: "nav.credentials", show: can("credentials.view") },
+      { to: "/personnel-report", label: "nav.personnelReport", show: can("personnel.view") },
+      { to: "/data-quality", label: "nav.dataQuality", show: can("personnel.view") },
+      { to: "/service-end", label: "nav.serviceEnd", show: can("personnel.manage") },
+    ] },
+    { id: "attendance", navTo: "/attendance", label: "nav.attendanceRoster", icon: "calendar", tabs: [
+      { to: "/attendance", label: "nav.attendance", show: can("attendance.view") },
+      { to: "/leave", label: "nav.leave", show: ["leave.view", "leave.own", "leave.request", "roster.view"].some(can) },
+    ] },
+    { id: "reports", navTo: "/reports", label: "nav.reports", icon: "file", tabs: [
+      { to: "/reports", label: "nav.tab.allReports", show: can("reports.view") },
+      { to: "/summary", label: "nav.summary", show: can("reports.summary") },
+      { to: "/schedules", label: "nav.schedules", show: can("schedules.manage") },
+      { to: "/due-soon", label: "nav.dueSoon", show: true },
+      { to: "/analytics", label: "nav.analytics", show: can("analytics.view") },
+    ] },
+    { id: "logistics", navTo: "/logistics", label: "nav.logistics", icon: "box", tabs: [
+      { to: "/logistics", label: "nav.tab.allStock", show: logisticsAny },
+      { to: "/vehicles", go: can("vehicles.view") ? "/vehicles" : "/equipment", label: "nav.vehicles", show: ["vehicles.view", "weapons.view", "equipment.manage"].some(can), match: ["/vehicles", "/vehicle-log", "/service-due", "/driver-auth", "/incidents", "/callouts", "/force-reports", "/complaints", "/fuel-check", "/convoys", "/wadis", "/equipment"] },
+      { to: "/weapons", label: "nav.hub.weapons", show: can("weapons.view"), match: ["/weapons", "/inventories", "/holdings"] },
+      { to: "/ammunition", go: can("logistics.restricted") ? "/ammunition" : "/accountability", label: "nav.hub.ammunition", show: can("logistics.restricted") || can("weapons.view"), match: ["/ammunition", "/accountability", "/ammo-control"] },
+      { to: "/stocktake", label: "nav.stocktake", show: can("logistics.view") || can("logistics.restricted") },
+      { to: "/ppe", label: "nav.ppe", show: can("logistics.view") },
+      { to: "/food", label: "nav.food", show: can("food.view") },
+    ] },
+  ];
+  const tabMatch = (tab: HubTab) => tab.match ?? [tab.to];
+  // one sidebar entry per hub: shown when any tab is, opens the first tab this person may see
+  const hubItems: NavItem[] = hubs.map((h) => {
+    const visible = h.tabs.filter((tb) => tb.show);
+    return { to: h.navTo, icon: h.icon, label: h.label, show: visible.length > 0, go: visible[0] ? (visible[0].go ?? visible[0].to) : undefined, match: h.tabs.flatMap(tabMatch) };
+  });
+  const hubItem = (id: string) => hubItems[hubs.findIndex((h) => h.id === id)];
+
+  const items: NavItem[] = [
+    { to: "/", icon: "grid", label: "nav.dashboard", show: can("dashboard.view") },
+    { to: "/morning", icon: "calendar", label: "nav.morning", show: can("dashboard.view") },
+    { to: "/readiness", icon: "activity", label: "nav.readiness", show: can("readiness.view") },
+    hubItem("units"),
+    { to: "/my-record", icon: "users", label: "nav.myRecord", show: Boolean(me?.personnel_id) && peopleView },
+    hubItem("personnel"),
+    hubItem("attendance"),
+    { to: "/training", icon: "cap", label: "nav.training", show: ["training.view", "training.configure", "training.report"].some(can) },
+    { to: "/intakes", icon: "cap", label: "nav.intakes", show: can("training.view") },
+    { to: "/qualifications", icon: "cap", label: "nav.qualifications", show: can("training.view") },
+    { to: "/ranks", icon: "award", label: "nav.ranks", show: can("ranks.view") },
+    { to: "/payroll", icon: "list", label: "nav.payroll", show: can("payroll.view") },
+    { to: "/payroll-integrity", icon: "check", label: "nav.payrollIntegrity", show: can("payroll.integrity") },
+    { to: "/survivors", icon: "users", label: "nav.survivors", show: can("survivor.view") },
+    hubItem("reports"),
+    { to: "/tasks", icon: "check", label: "nav.tasks", show: can("tasks.view") },
+    hubItem("logistics"),
+    { to: "/users", icon: "lock", label: "nav.users", show: can("users.view") },
+    { to: "/sms", icon: "plug", label: "nav.sms", show: can("sms.view") },
+    { to: "/integrations", icon: "plug", label: "nav.integrations", show: can("integrations.view") && Boolean(me?.features.integrations) },
+    { to: "/system-health", icon: "check", label: "nav.systemHealth", show: can("users.view") },
+    { to: "/audit", icon: "check", label: "nav.audit", show: can("audit.view") },
+    { to: "/notifications", icon: "bell", label: "nav.notifications", show: true },
+  ];
+
+  // the second row of tabs for weapons, ammunition and vehicles (same pages and permission checks as before)
+  const subTabDefs: { to: string; label: Key; show: boolean }[] = [
+    { to: "/ammunition", label: "nav.ammunition", show: can("logistics.restricted") },
+    { to: "/accountability", label: "nav.accountability", show: can("weapons.view") },
+    { to: "/ammo-control", label: "nav.ammoControl", show: can("weapons.view") },
+    { to: "/weapons", label: "nav.weapons", show: can("weapons.view") },
+    { to: "/inventories", label: "nav.inventories", show: can("weapons.view") },
+    { to: "/holdings", label: "nav.holdings", show: can("weapons.view") },
+    { to: "/vehicles", label: "nav.vehicles", show: can("vehicles.view") },
+    { to: "/vehicle-log", label: "vlog.title", show: can("vehicles.view") },
+    { to: "/service-due", label: "nav.serviceDue", show: can("vehicles.view") },
+    { to: "/driver-auth", label: "nav.driverAuth", show: can("vehicles.view") },
+    { to: "/incidents", label: "nav.incidents", show: can("vehicles.view") },
+    { to: "/callouts", label: "nav.callouts", show: can("callouts.view") },
+    { to: "/force-reports", label: "nav.force", show: can("force.view") },
+    { to: "/complaints", label: "nav.complaints", show: can("complaints.view") },
+    { to: "/fuel-check", label: "nav.fuelCheck", show: can("vehicles.view") },
+    { to: "/convoys", label: "nav.convoys", show: can("vehicles.view") },
+    { to: "/wadis", label: "nav.wadis", show: can("vehicles.view") },
+    { to: "/equipment", label: "nav.equipment", show: ["vehicles.view", "weapons.view", "equipment.manage"].some(can) },
+  ];
+
+  // ---- responsive sidebar: drawer < 768px, persistent sidebar/rail >= 768px ----
+  const isMobile = useMedia("(max-width: 767px)");
+  const isTablet = useMedia("(max-width: 959px)");
+  const [pref, setPref] = useState<"collapsed" | "expanded" | null>(() => {
+    try { const v = localStorage.getItem(SIDEBAR_KEY); return v === "collapsed" || v === "expanded" ? v : null; } catch { return null; }
+  });
+  const collapsed = isTablet || pref === "collapsed"; // below 960px always the icon rail; from 960px the full sidebar unless the user collapsed it
+  const [open, setOpen] = useState(false);
+  const [folded, setFolded] = useState<string[]>(() => {
+    try { const v: unknown = JSON.parse(localStorage.getItem(GROUPS_KEY) ?? "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; } catch { return []; }
+  });
+  const saveFolded = (next: string[]) => {
+    setFolded(next);
+    try { localStorage.setItem(GROUPS_KEY, JSON.stringify(next)); } catch { /* preference only */ }
+  };
+  const drawerOpen = open && isMobile;
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<{ text: string; top: number } | null>(null);
+
+  const closeDrawer = useCallback((restoreFocus = false) => {
+    setOpen(false);
+    if (restoreFocus) menuBtn.current?.focus();
+  }, []);
+  const toggleCollapsed = () => {
+    const next = collapsed ? "expanded" : "collapsed";
+    setPref(next);
+    setTip(null);
+    try { localStorage.setItem(SIDEBAR_KEY, next); } catch { /* preference only */ }
+  };
+
+  // close after any navigation (link tap, back/forward) and when the viewport grows past the drawer breakpoint
+  useEffect(() => { setOpen(false); }, [location.pathname]);
+  useEffect(() => { if (!isMobile) setOpen(false); }, [isMobile]);
+
+  // while the drawer is open: lock background scroll, move focus in, Escape closes, Tab stays inside
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeBtn.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); closeDrawer(true); return; }
+      if (e.key !== "Tab" || !sidebar.current) return;
+      const f = Array.from(sidebar.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")).filter((el) => !el.closest("[hidden]")); // links inside a folded section cannot take focus
+      if (f.length === 0) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
+  }, [drawerOpen, closeDrawer]);
+
+  const showTip = (text: string) => (e: { currentTarget: HTMLElement }) => {
+    if (!collapsed || isMobile) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setTip({ text, top: r.top + r.height / 2 });
+  };
+
+  // the icon rail has no room for section headings, so it shows every page with a thin divider between sections
+  const rail = collapsed && !isMobile;
+  const restricted = RESTRICTED_PATHS.some((to) => location.pathname === to || location.pathname.startsWith(`${to}/`));
+  const isHere = (to: string) => (to === "/" ? location.pathname === "/" : location.pathname === to || location.pathname.startsWith(`${to}/`));
+  const placed = new Set(NAV_SECTIONS.flatMap((sec) => sec.to));
+  const sections = [
+    ...NAV_SECTIONS.map((sec) => ({ ...sec, items: sec.to.map((to) => items.find((i) => i.to === to)).filter((i): i is NavItem => !!i && i.show) })),
+    // a page added to `items` but not yet to a section still appears, in a heading-less block at the end
+    { key: "other", title: undefined, to: [] as string[], items: items.filter((i) => i.show && !placed.has(i.to)) },
+  ].filter((sec) => sec.items.length > 0);
+  const hereHub = hubs.find((h) => h.tabs.some((tb) => tabMatch(tb).some(isHere)));
+  const hubTabs = hereHub ? hereHub.tabs.filter((tb) => tb.show) : [];
+  const hereSub = SUB_HUBS.find((h) => h.tabs.some(isHere));
+  const subTabs = hereSub ? hereSub.tabs.map((to) => subTabDefs.find((d) => d.to === to)).filter((d): d is (typeof subTabDefs)[number] => !!d && d.show) : [];
+  const hereKey = sections.find((sec) => sec.items.some((i) => (i.match ?? [i.to]).some(isHere)))?.key;
+  // arriving at a page inside a folded section (a dashboard link, the back button) opens that section
+  useEffect(() => {
+    if (hereKey && folded.includes(hereKey)) saveFolded(folded.filter((k) => k !== hereKey));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hereKey, location.pathname]);
+
+  async function switchLang() {
+    const next = lang === "en" ? "so" : "en";
+    setLang(next);
+    try { await api("/auth/me/", { method: "PATCH", body: { preferred_language: next } }); } catch { /* preference only */ }
+  }
+
+  return (
+    <div className={`shell${collapsed ? " sb-collapsed" : ""}`}>
+      <div className={`cls-banner${restricted ? " restricted" : ""}`} role="note">
+        <strong>{t(restricted ? "cls.restricted" : "cls.official")}</strong><span className="cls-notice"> · {t("cls.notice")}</span>
+      </div>
+      <header className="topbar">
+        <div className="topbar-start">
+          <button ref={menuBtn} type="button" className="icon-btn menu-btn" onClick={() => setOpen(true)}
+                  aria-label={t("nav.open")} aria-expanded={drawerOpen} aria-controls="app-sidebar">
+            <Icon name="menu" size={20} />
+          </button>
+          <span className="brand" style={{ display: "inline-flex", alignItems: "center", gap: ".5rem" }}>
+            <img src={brand.primary.img} alt={brand.primary.alt} width={32} height={32} style={{ borderRadius: "50%" }} />
+            <span className="brand-text">{t("app.name")}</span>
+          </span>
+        </div>
+        <GlobalSearch />
+        <div className="topbar-actions">
+          <InstallButton />
+          <ThemeToggle />
+          <button onClick={() => void switchLang()} lang={lang === "en" ? "so" : "en"}>{t("lang.other")}</button>
+          <Link className="icon-btn" to="/account" aria-label={t("nav.account")} title={t("nav.account")}><Avatar size={28} /></Link>
+          <button className="icon-btn" onClick={() => void signOut()} aria-label={t("common.signOut")} title={t("common.signOut")}><Icon name="logout" size={18} /></button>
+        </div>
+      </header>
+      {import.meta.env.VITE_PREVIEW === "1" && <div className="preview-banner" role="note">{t("preview.banner")}</div>}
+      <div className="scope-strip" aria-label={t("scope.label")}>
+        {me && me.assignments.length > 0 ? (
+          <ul>
+            {me.assignments.map((a) => (
+              <li key={a.id}>
+                <strong>{name(a.role)}</strong>
+                <span className="path">
+                  <span>{name(a.org_unit)}</span>
+                  {a.branch && <span>{name(a.branch)}</span>}
+                </span>
+                {a.valid_until && <div className="muted">{t("scope.until", { date: a.valid_until })}</div>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="none">{t("users.noAssignments")}</div>
+        )}
+      </div>
+      {drawerOpen && <button type="button" className="sidebar-backdrop" tabIndex={-1} aria-hidden="true" onClick={() => closeDrawer()} />}
+      <div id="app-sidebar" ref={sidebar} className={`sidebar${drawerOpen ? " open" : ""}`}
+           role={drawerOpen ? "dialog" : undefined} aria-modal={drawerOpen ? true : undefined} aria-label={drawerOpen ? t("nav.label") : undefined}>
+        <div className="nav-head">
+          <span className="nav-brand">
+            <img src={brand.primary.img} alt="" width={32} height={32} style={{ borderRadius: "50%" }} />
+            {t("app.name")}
+          </span>
+          <button ref={closeBtn} type="button" className="icon-btn nav-close" onClick={() => closeDrawer(true)} aria-label={t("nav.close")}>
+            <Icon name="close" size={20} />
+          </button>
+          <button type="button" className="icon-btn nav-toggle" onClick={toggleCollapsed} aria-expanded={!collapsed}
+                  aria-controls="app-nav" aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
+                  onMouseEnter={showTip(collapsed ? t("nav.expand") : t("nav.collapse"))} onMouseLeave={() => setTip(null)}
+                  onFocus={showTip(collapsed ? t("nav.expand") : t("nav.collapse"))} onBlur={() => setTip(null)}>
+            <Icon name={collapsed ? "chevronsRight" : "chevronsLeft"} size={18} />
+          </button>
+        </div>
+        <nav id="app-nav" className="nav" aria-label={t("nav.label")}>
+          {sections.map((sec) => {
+            const isOpen = rail || !sec.title || !folded.includes(sec.key);
+            return (
+              <div className="nav-group" key={sec.key}>
+                {sec.title && !rail && (
+                  <button type="button" className="nav-group-head" aria-expanded={isOpen} aria-controls={`nav-g-${sec.key}`}
+                          onClick={() => saveFolded(isOpen ? [...folded, sec.key] : folded.filter((k) => k !== sec.key))}>
+                    <span>{t(sec.title)}</span>
+                    <Icon name="arrow" size={14} />
+                  </button>
+                )}
+                <div id={`nav-g-${sec.key}`} hidden={!isOpen}>
+                  {sec.items.map((i) => {
+                    const label = `${t(i.label)}${i.to === "/notifications" && count > 0 ? ` (${count})` : ""}`;
+                    return (
+                      <NavLink key={i.to} to={i.go ?? i.to} end={i.to === "/"} className={() => ((i.match ?? [i.to]).some(isHere) ? "active" : "")}
+                               data-unread={i.to === "/notifications" && count > 0 ? "" : undefined}
+                               onClick={() => setOpen(false)}
+                               onMouseEnter={showTip(label)} onMouseLeave={() => setTip(null)} onFocus={showTip(label)} onBlur={() => setTip(null)}>
+                        <Icon name={i.icon} size={20} />
+                        <span className="nav-label">{label}</span>
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </nav>
+      </div>
+      {tip && <div className="nav-tip" role="presentation" style={{ top: tip.top }}>{tip.text}</div>}
+      <main>
+        <CrumbProvider>
+        <Breadcrumbs />
+        {hereHub && hubTabs.length > 1 && (
+          <nav className="tabs hub-tabs" aria-label={t(hereHub.label)}>
+            {hubTabs.map((tb) => {
+              const here = tabMatch(tb).some(isHere);
+              return (
+                <NavLink key={tb.to} to={tb.go ?? tb.to} className={() => `tab${here ? " active" : ""}`} aria-current={here ? "page" : undefined}>
+                  {t(tb.label)}
+                </NavLink>
+              );
+            })}
+          </nav>
+        )}
+        {hereSub && subTabs.length > 1 && (
+          <nav className="tabs sub-tabs" aria-label={t(hereSub.label)}>
+            {subTabs.map((i) => (
+              <NavLink key={i.to} to={i.to} className={() => `tab${isHere(i.to) ? " active" : ""}`} aria-current={isHere(i.to) ? "page" : undefined}>
+                {t(i.label)}
+              </NavLink>
+            ))}
+          </nav>
+        )}
+        <PasswordPrompt />
+        <MfaPrompt />
+        <OutboxBar />
+        <Outlet />
+        </CrumbProvider>
+      </main>
+      <footer className="muted small" style={{ textAlign: "center", padding: "1rem" }}>{t("app.name")} · {t("app.footer")}</footer>
+      <div className={`cls-banner bottom${restricted ? " restricted" : ""}`} role="note"><strong>{t(restricted ? "cls.restricted" : "cls.official")}</strong></div>
+      <StepUpDialog />
+    </div>
+  );
+}

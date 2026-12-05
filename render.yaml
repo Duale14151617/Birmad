@@ -1,0 +1,114 @@
+# Birmad: Render Blueprint. A NEW service and a NEW database, separate from any ArmyHQ deployment (own data, own users, own keys).
+# Plans are paid on purpose: the free web plan sleeps and the free database expires, which a force answering 911 calls cannot accept.
+# Plans: web 1c-2g (1 CPU, 2 GB), database 0.5c-1g (0.5 CPU, 1 GB). Both IDs are on Render's compute-plans page; raise them to suit your load.
+# Do not rename the resources after the first deploy: Render would create a new empty service and database.
+services:
+  - type: web
+    name: birmad
+    runtime: docker
+    plan: 1c-2g
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health/live/
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: FIELD_ENCRYPTION_KEY
+        sync: false
+      - key: TRUST_PROXY_HEADERS
+        value: "1"
+      # Production: sample data OFF. Set to "1" only on a throw-away copy used for training or demonstration.
+      - key: BIRMAD_SAMPLE_MODE
+        value: "0"
+      - key: BIRMAD_SAMPLE_PASSWORD
+        sync: false
+      - key: SECURE_SSL_REDIRECT
+        value: "0"
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: birmad-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: birmad-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: birmad-db
+          property: password
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: birmad-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: birmad-db
+          property: port
+      - key: POSTGRES_SSLMODE
+        value: require
+      - key: SESSION_COOKIE_AGE
+        value: "1800"
+      - key: SESSION_ABSOLUTE_SECONDS
+        value: "43200"
+      # Separation-of-duties override (super admin only, written reason, always audited). Decide who may use it before go-live; ON
+      # while a single owner is the only super admin with repository and deployment access.
+      - key: BIRMAD_BREAK_GLASS
+        value: "1"
+      # Security alert emails (break-glass use, credential resets, new-address admin sign-ins, lockouts). Comma-separated; set in the
+      # dashboard. Every verified super administrator email is notified as well. Needs email delivery to be configured.
+      - key: BIRMAD_PROFILE
+        value: birmad
+      # Number of companies (Urur) built under the Birmad battalion command at start-up. Raising it later only adds companies.
+      - key: BIRMAD_COMPANIES
+        value: "2"
+      - key: BIRMAD_ALERT_EMAILS
+        sync: false
+      - key: PERSONNEL_EXPORT_ENABLED
+        value: "0"
+      - key: REPORT_EXPORT_ENABLED
+        value: "0"
+      - key: INTEGRATIONS_ENABLED
+        value: "0"
+      # Email recovery for a lost authenticator app. Off until outgoing email works: set the switch to "1" and fill in the mail settings.
+      - key: MFA_EMAIL_RECOVERY_ENABLED
+        value: "0"
+      # Self-service email: confirm an address with a code (Account page), and "Forgot your password?" on the sign-in page. Both off until
+      # outgoing email works. Forgot-password only emails accounts whose address is verified, so turn on verification first.
+      - key: EMAIL_VERIFICATION_ENABLED
+        value: "0"
+      - key: PASSWORD_FORGOT_ENABLED
+        value: "0"
+      # Render blocks SMTP on free services; Brevo sends over HTTPS instead, which works on any plan. Set BREVO_API_KEY and a DEFAULT_FROM_EMAIL verified in Brevo.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      # A temporary password (new account or administrator reset) stops working after this many days.
+      - key: TEMP_PASSWORD_DAYS
+        value: "7"
+      - key: ENABLE_API_DOCS
+        value: "0"
+      # Sample people: owned by the Render dashboard (sync: false), left unset = off.
+      - key: BIRMAD_TEST_PERSONNEL
+        sync: false
+      - key: LOG_LEVEL
+        value: INFO
+
+databases:
+  - name: birmad-db
+    databaseName: birmad
+    user: birmad_user
+    plan: 0.5c-1g
+    region: singapore
+    postgresMajorVersion: "16"

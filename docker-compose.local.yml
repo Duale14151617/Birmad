@@ -1,0 +1,34 @@
+# Local-only complete stack for Windows 11 + Docker Desktop.
+# Synthetic sample data only. Never use these credentials for a public deployment.
+services:
+  db:
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U birmad_owner -d birmad"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DJANGO_DEBUG: "1"
+      USE_SQLITE: "0"
+      POSTGRES_DB: birmad
+      POSTGRES_USER: birmad_owner
+      POSTGRES_PASSWORD: dev-only-change-me
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_SSLMODE: disable
+      BIRMAD_SAMPLE_MODE: "1"
+      BIRMAD_SAMPLE_PASSWORD: ${BIRMAD_SAMPLE_PASSWORD:-Sample-Only-Change-123!}
+      SECURE_SSL_REDIRECT: "0"
+      TRUST_PROXY_HEADERS: "0"
+    ports:
+      - "127.0.0.1:8000:10000"
+    restart: unless-stopped
+volumes:
+  birmad_pg:
