@@ -294,12 +294,13 @@ class UnitTypeViewSet(_Catalogue):
     entity = "unit_type"
 
     def create(self, request, *args, **kwargs):
-        if settings.STRUCTURE_CHANGES_REQUIRE_APPROVAL:
+        # The super administrator (system.full_access) may change levels directly; the write is audited like any other.
+        if settings.STRUCTURE_CHANGES_REQUIRE_APPROVAL and not scope.has_full_access(request.user):
             raise structure_changes.StructureApprovalRequired()
         return super().create(request, *args, **kwargs)
 
     def partial_update(self, request, *args, **kwargs):
-        if settings.STRUCTURE_CHANGES_REQUIRE_APPROVAL:
+        if settings.STRUCTURE_CHANGES_REQUIRE_APPROVAL and not scope.has_full_access(request.user):
             raise structure_changes.StructureApprovalRequired()
         return super().partial_update(request, *args, **kwargs)
 
