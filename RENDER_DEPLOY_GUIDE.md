@@ -42,3 +42,7 @@ Set `SMS_ENABLED=1` and `SMS_GATEWAY_TOKEN` (24 or more characters) and have the
 - `SECURE_SSL_REDIRECT=0` because Render ends HTTPS at its proxy; the app trusts forwarded HTTPS only with `TRUST_PROXY_HEADERS=1`. Review this before production use.
 - Before real use: backups and a restore test (`docs/BACKUP_AND_RECOVERY.md`), monitoring, an incident plan, and a security review by someone independent.
 - Training copy: for staff training, use a separate throw-away deployment, never the real database.
+
+## Training copy (optional)
+
+On a separate, throw-away deployment only, set `BIRMAD_TRAINING_DATA=300` (the number of invented people) and redeploy. Start-up then runs `seed_birmad_training --from-env`, which adds invented people, a duty roster, weapons and a few call-outs, force reports and complaints (all prefixed `TRN-`). Redeploy again to move the roster to the current week. Set it to `0` (or run `python manage.py seed_birmad_training --delete`) to clear it. Never set it on the deployment that holds real records.

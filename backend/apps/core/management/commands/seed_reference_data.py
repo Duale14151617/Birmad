@@ -133,6 +133,7 @@ PERMISSIONS = {
     "force.review": "Review a use-of-force report in scope (never one's own, nor one about oneself)",
     "complaints.view": "See the public-complaint log in scope (counts, categories and outcomes only; no names of the public are stored)",
     "complaints.manage": "Log a public complaint and record its outcome in scope",
+    "commandreport.view": "See and download the weekly command report for units in scope (counts only: no names, serial numbers or complainants)",
     "promotion.view": "See promotion eligibility (time in rank against the rules) for personnel in scope",
     "promotion.configure": "Set the minimum time in rank for each rank (policy, super administrator only)",
     "fitness.view": "See fitness for duty (status, review date, duty restriction) for personnel in scope; every view is audited",
@@ -328,7 +329,7 @@ EXTRA = {
     "branch_admin": ["credentials.view", "credentials.issue", "vehicles.view", "logistics.view", "logistics.report", "training.view", "training.report", "analytics.view",
                      "disciplinary.view", "disciplinary.manage", "documents.view", "documents.manage",
                      "personnel.record_death", "personnel.confirm_death", "personnel.appointments_manage"],
-    "command_authority": ["reports.combined", "callouts.view", "readiness.view", "force.view", "complaints.view"],
+    "command_authority": ["reports.combined", "callouts.view", "readiness.view", "force.view", "complaints.view", "commandreport.view"],
     "unit_admin": ["logistics.view", "training.view", "personnel.record_death"],
     "logistics_custodian": ["logistics.view", "logistics.manage", "logistics.reconcile", "logistics.report"],
     "training_admin": ["training.view", "training.manage", "training.report", "training.configure"],
@@ -336,7 +337,7 @@ EXTRA = {
 for _role, _codes in {
     "unit_commander": ["leave.own", "leave.request", "leave.view", "leave.approve", "roster.view", "roster.manage",
                        "promotion.view", "fitness.view", "sms.view", "sms.manage", "callouts.view", "callouts.manage", "readiness.view",
-                       "force.view", "force.report", "force.review", "complaints.view", "complaints.manage"],
+                       "force.view", "force.report", "force.review", "complaints.view", "complaints.manage", "commandreport.view"],
     "regional_commander": ["leave.own", "leave.view", "roster.view", "promotion.view", "fitness.view"],
     "member": ["leave.own"],
 }.items():

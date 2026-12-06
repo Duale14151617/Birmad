@@ -123,3 +123,6 @@ Read `docs/SECURITY_REVIEW_v2.0.md` (risks R1-R9) and `docs/IMPACT_ASSESSMENT_v2
 - Offline access is not implemented (no documented need).
 - Somali text for the new screens is a draft and needs qualified review.
 
+
+- The weekly command report is made on request and downloaded; nothing is emailed automatically. Its figures are counts for the unit and everything below it, as at the time it is made (readiness) or for the seven days chosen.
+- The training data is invented and sits in the same tables as real records, so use it only on a separate deployment. Its roster covers the week around the day it was last run.

@@ -156,13 +156,13 @@ def add_test_personnel(count):
     return created
 
 
-def delete_test_personnel():
+def delete_test_personnel(prefix=PREFIX):
     """Remove every TST- person. History is append-only through the normal manager, so it is cleared with the plain
     base manager here; training rows protect the person, so they go first. Nothing else is touched."""
     from apps.training.models import TrainingRecord
     with transaction.atomic():
         from apps.personnel.models import DisciplinaryRecord, PersonnelDocument
-        ids = list(Personnel.objects.filter(service_number__startswith=PREFIX).values_list("pk", flat=True))
+        ids = list(Personnel.objects.filter(service_number__startswith=prefix).values_list("pk", flat=True))
         # Disciplinary entries are append-only and documents can never be deleted, so a test person who was given either
         # (someone trying the screens on the sample data) is kept rather than breaking the whole clean-up.
         held = set(DisciplinaryRecord.objects.filter(personnel_id__in=ids).values_list("personnel_id", flat=True))

@@ -32,6 +32,8 @@ if [ -n "$RESET_MFA_USERNAME" ]; then python manage.py reset_mfa --username "$RE
     python manage.py remove_legacy_structure --apply --purge &&
     python manage.py rename_sample_data --apply
   fi &&
+  # Training copy only: BIRMAD_TRAINING_DATA=300 adds invented battalion data (and refreshes the duty roster); 0 removes it; unset does nothing.
+  if [ "$PROFILE" = "birmad" ]; then python manage.py seed_birmad_training --from-env; fi &&
   # First administrator without a shell: set BIRMAD_ADMIN_USERNAME and BIRMAD_ADMIN_PASSWORD (and optionally BIRMAD_ADMIN_FULL_NAME).
   # Created only if that username does not exist yet; remove both variables after the first sign-in.
   if [ -n "${BIRMAD_ADMIN_USERNAME:-}" ] && [ -n "$(first BIRMAD_ADMIN_PASSWORD ARMYHQ_ADMIN_PASSWORD)" ]; then

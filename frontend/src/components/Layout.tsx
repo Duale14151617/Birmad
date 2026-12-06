@@ -30,7 +30,7 @@ type Hub = { id: string; navTo: string; label: Key; icon: IconName; tabs: HubTab
 const SUB_HUBS: { id: string; label: Key; tabs: string[] }[] = [
   { id: "ammunition", label: "nav.hub.ammunition", tabs: ["/ammunition", "/accountability", "/ammo-control"] },
   { id: "weapons", label: "nav.hub.weapons", tabs: ["/weapons", "/inventories", "/holdings"] },
-  { id: "vehicles", label: "nav.vehicles", tabs: ["/vehicles", "/vehicle-log", "/service-due", "/driver-auth", "/incidents", "/callouts", "/force-reports", "/complaints", "/fuel-check", "/convoys", "/wadis", "/equipment"] },
+  { id: "vehicles", label: "nav.vehicles", tabs: ["/vehicles", "/vehicle-log", "/service-due", "/driver-auth", "/incidents", "/callouts", "/force-reports", "/complaints", "/command-report", "/fuel-check", "/convoys", "/wadis", "/equipment"] },
 ];
 
 /** Pages that hold pay, weapons, medical, identity or account data get the stricter marking. */
@@ -96,7 +96,7 @@ export function Layout() {
     ] },
     { id: "logistics", navTo: "/logistics", label: "nav.logistics", icon: "box", tabs: [
       { to: "/logistics", label: "nav.tab.allStock", show: logisticsAny },
-      { to: "/vehicles", go: can("vehicles.view") ? "/vehicles" : "/equipment", label: "nav.vehicles", show: ["vehicles.view", "weapons.view", "equipment.manage"].some(can), match: ["/vehicles", "/vehicle-log", "/service-due", "/driver-auth", "/incidents", "/callouts", "/force-reports", "/complaints", "/fuel-check", "/convoys", "/wadis", "/equipment"] },
+      { to: "/vehicles", go: can("vehicles.view") ? "/vehicles" : "/equipment", label: "nav.vehicles", show: ["vehicles.view", "weapons.view", "equipment.manage"].some(can), match: ["/vehicles", "/vehicle-log", "/service-due", "/driver-auth", "/incidents", "/callouts", "/force-reports", "/complaints", "/command-report", "/fuel-check", "/convoys", "/wadis", "/equipment"] },
       { to: "/weapons", label: "nav.hub.weapons", show: can("weapons.view"), match: ["/weapons", "/inventories", "/holdings"] },
       { to: "/ammunition", go: can("logistics.restricted") ? "/ammunition" : "/accountability", label: "nav.hub.ammunition", show: can("logistics.restricted") || can("weapons.view"), match: ["/ammunition", "/accountability", "/ammo-control"] },
       { to: "/stocktake", label: "nav.stocktake", show: can("logistics.view") || can("logistics.restricted") },
@@ -154,6 +154,7 @@ export function Layout() {
     { to: "/callouts", label: "nav.callouts", show: can("callouts.view") },
     { to: "/force-reports", label: "nav.force", show: can("force.view") },
     { to: "/complaints", label: "nav.complaints", show: can("complaints.view") },
+    { to: "/command-report", label: "nav.commandReport", show: can("commandreport.view") },
     { to: "/fuel-check", label: "nav.fuelCheck", show: can("vehicles.view") },
     { to: "/convoys", label: "nav.convoys", show: can("vehicles.view") },
     { to: "/wadis", label: "nav.wadis", show: can("vehicles.view") },

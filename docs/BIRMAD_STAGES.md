@@ -124,6 +124,21 @@ closing date. The page shows totals, open count, counts by outcome and the media
   extra fields, and a test checks the table has none. The case file itself is kept outside the system.
 - Closing happens once. Permissions: `complaints.view` (unit commanders, Police Command) and `complaints.manage` (unit commanders), audited on list and on every change.
 
+## Training copy
+
+`python manage.py seed_birmad_training --people 300` fills a copy of the system with invented people shaped like the battalion: two companies, platoons, a duty roster covering the current week, weapons issued to some of the roster, firearms qualifications and security vetting at mixed dates, and a handful of call-outs, force reports and complaints. Everything it creates carries the `TRN-` prefix, so `--delete` removes it and nothing else. Rerunning refreshes the roster window.
+
+- On Render, set `BIRMAD_TRAINING_DATA=300` (the number of invented people) and redeploy; start-up runs the command. With the variable unset it does nothing and never deletes, so real `TRN-` records on a production copy are safe.
+- Use it on a separate, throw-away deployment, not the one that holds real records. The people are invented but sit in the same tables.
+
+## Weekly command report
+
+Page "Weekly command report" and `GET /api/v1/command-report/` (screen) and `/command-report/pdf/` (PDF), for a unit and everything below it, for the seven days ending on a chosen date. Sections: readiness now (serving, on duty, armed, standby, weapon out while off shift); call-outs received, still open, median minutes to move and to arrive, by kind; force reports by kind, injuries, deaths, reviews and those awaiting review; public complaints received, closed, open and closed by outcome.
+
+- Counts only. No names, service numbers, serial numbers or complainants appear, so a printed or emailed copy can go to a commander with no login.
+- Permission `commandreport.view` (unit commanders and the Police Command; administrators with the rest), checked against the chosen unit. Each view and download is audited. The week cannot end in the future.
+- It is made on request; nothing is sent automatically, so someone downloads it and sends it on.
+
 ## Checks run
 
 - `ruff --select F` over the whole backend: same findings as the original, none new (compared file by file).
@@ -134,6 +149,6 @@ closing date. The page shows totals, open count, counts by outcome and the media
 - English and Somali interface keys match one for one.
 
 **Not run:** the Django test suite, so these tests are written but unexecuted: `organization/tests/test_birmad_structure.py`,
-`training/tests/test_intakes.py`, `callouts/tests/test_api.py`, `callouts/tests/test_dispatch_force_api.py`, `callouts/tests/test_complaint_api.py`, `dashboard/tests/test_readiness_api.py`, `accounts/tests/test_disabled_modules.py`, and the edited
+`training/tests/test_intakes.py`, `callouts/tests/test_api.py`, `callouts/tests/test_dispatch_force_api.py`, `callouts/tests/test_complaint_api.py`, `callouts/tests/test_command_report_api.py`, `core/tests/test_training_data.py`, `dashboard/tests/test_readiness_api.py`, `accounts/tests/test_disabled_modules.py`, and the edited
 `core/tests/test_env.py`, `test_profile_endpoint.py`; also not run: migrations (`training/0003`, `callouts/0001` to `0003` and `callouts/0002`, all hand-written), the frontend
 build, and a Render deploy. Run `python manage.py test` and `makemigrations --check` first; a failure there is more likely than in the logic above.

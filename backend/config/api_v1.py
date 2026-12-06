@@ -30,6 +30,7 @@ from apps.personnel.report import PersonnelReportViewSet
 from apps.equipment.views import EquipmentViewSet
 from apps.payroll.views import PayrollRunViewSet, SalaryProfileViewSet, SurvivorCaseViewSet
 from apps.payroll.views_ext import ArrearsViewSet, PayrollPersonnelViewSet, PaymentViewSet, PolicyViewSet
+from apps.callouts.command_report_views import CommandReportPdfView, CommandReportView
 from apps.callouts.complaint_views import PublicComplaintViewSet
 from apps.callouts.force_views import ForceReportViewSet
 from apps.callouts.views import CallOutViewSet
@@ -175,6 +176,8 @@ urlpatterns = [
     path("due-soon/", DueSoonView.as_view()),
     path("morning/", MorningView.as_view()),
     path("readiness/", ReadinessView.as_view()),
+    path("command-report/", CommandReportView.as_view()),
+    path("command-report/pdf/", CommandReportPdfView.as_view()),
     path("profile/", ProfileView.as_view()),
     path("system/status/", SystemStatusView.as_view()),
     path("system/health-check/", HealthCheckView.as_view()),

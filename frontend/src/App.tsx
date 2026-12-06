@@ -27,6 +27,7 @@ import { MorningPage } from "./pages/Morning";
 import { Qualifications } from "./pages/Qualifications";
 import { Intakes } from "./pages/Intakes";
 import { Callouts } from "./pages/Callouts";
+import { CommandReport } from "./pages/CommandReport";
 import { Complaints } from "./pages/Complaints";
 import { ForceReports } from "./pages/ForceReports";
 import { ReadinessPage } from "./pages/Readiness";
@@ -128,6 +129,7 @@ export default function App() {
         <Route path="intakes" element={<Intakes />} />
         <Route path="callouts" element={<Callouts />} />
         <Route path="complaints" element={<Complaints />} />
+        <Route path="command-report" element={<CommandReport />} />
         <Route path="force-reports" element={<ForceReports />} />
         <Route path="morning" element={<MorningPage />} />
         <Route path="readiness" element={<ReadinessPage />} />
