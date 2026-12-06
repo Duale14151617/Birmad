@@ -32,6 +32,12 @@ if [ -n "$RESET_MFA_USERNAME" ]; then python manage.py reset_mfa --username "$RE
     python manage.py remove_legacy_structure --apply --purge &&
     python manage.py rename_sample_data --apply
   fi &&
+  # First administrator without a shell: set BIRMAD_ADMIN_USERNAME and BIRMAD_ADMIN_PASSWORD (and optionally BIRMAD_ADMIN_FULL_NAME).
+  # Created only if that username does not exist yet; remove both variables after the first sign-in.
+  if [ -n "${BIRMAD_ADMIN_USERNAME:-}" ] && [ -n "$(first BIRMAD_ADMIN_PASSWORD ARMYHQ_ADMIN_PASSWORD)" ]; then
+    python manage.py create_hq_admin --username "$BIRMAD_ADMIN_USERNAME" --full-name "${BIRMAD_ADMIN_FULL_NAME:-Administrator}" --role super_admin \
+      || echo 'First administrator not created (it may already exist).'
+  fi &&
   case "$SAMPLE" in
     1|true|yes|on) python manage.py seed_sample_data && python manage.py seed_test_personnel --from-env ;;
     *) echo 'Sample mode is off: skipping sample data.' ;;

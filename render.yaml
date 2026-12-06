@@ -6,7 +6,7 @@ services:
   - type: web
     name: birmad
     runtime: docker
-    plan: free
+    plan: 1c-2g
     region: singapore
     dockerfilePath: ./Dockerfile
     dockerContext: .
@@ -114,6 +114,6 @@ databases:
   - name: birmad-db
     databaseName: birmad
     user: birmad_user
-    plan: free
+    plan: 0.5c-1g
     region: singapore
     postgresMajorVersion: "16"

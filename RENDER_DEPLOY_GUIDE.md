@@ -24,7 +24,7 @@ sleeps and the free database expires. Do not rename the resources after the firs
    Do not paste the key into public chats or commit it to GitHub. Optionally set `BIRMAD_ALERT_EMAILS`. Save and redeploy if asked.
 4. Wait for the deploy to finish. The health check is `/api/v1/health/live/`. If it fails, open **Logs**; remove secrets, tokens, database URLs and passwords before sharing any text.
 5. Create the first administrator. Render's free plan has no shell, so use a shell on a paid service (or the Render shell) and run
-   `python manage.py create_hq_admin --username admin --full-name "Admin" --role super_admin`. The password is prompted, or taken from `BIRMAD_ADMIN_PASSWORD`.
+   `python manage.py create_hq_admin --username admin --full-name "Admin" --role super_admin`. The password is prompted. Without a shell, set `BIRMAD_ADMIN_USERNAME` and `BIRMAD_ADMIN_PASSWORD` (optionally `BIRMAD_ADMIN_FULL_NAME`) and redeploy: start-up creates that super administrator once, if the username does not exist yet. Remove both variables after the first sign-in.
    The first sign-in forces a new password and authenticator setup.
 
 ## What the start-up does
